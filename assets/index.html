@@ -1445,117 +1445,136 @@
       .combat #revealedCards .card-face button { min-height: 26px; margin-bottom: 1px; padding: 2px 6px; font-size: 0.64rem; }
     }
     @media (orientation: landscape) and (max-height: 540px) {
-      main.combat { padding: 0 0 calc(44px + env(safe-area-inset-bottom)); }
+      main.combat { padding: 0 max(6px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
       .combat #room { display: none; }
-      .combat #arena { height: calc(100vh - 48px); height: calc(100dvh - 48px); min-height: 0; margin: 0; padding: 4px; border-radius: 18px; }
-      .combat #arena .arena-shell { padding: 4px; gap: 2px; border-radius: 14px; }
-      .combat .arena-hero { min-height: 36px; }
-      .combat .hero-core { gap: 5px; }
-      .combat .hero-portrait { width: 33px; height: 33px; border-radius: 11px 11px 7px 7px; }
+      .combat #arena { height: calc(100vh - 44px); height: calc(100dvh - 44px); min-height: 0; margin: 0; padding: 3px; border-radius: 16px; }
+      .combat #arena .arena-shell { padding: 4px 6px; gap: 2px; border-radius: 13px; }
+      .combat .arena-hero { min-height: 36px; padding: 0 2px; }
+      .combat .hero-core { gap: 6px; }
+      .combat .hero-portrait { width: 34px; height: 34px; border-radius: 11px 11px 7px 7px; }
       .combat .hero-face svg { width: 19px; height: 19px; }
-      .combat .hero-score { min-width: 21px; height: 21px; font-size: 0.62rem; right: -8px; bottom: -6px; border-width: 1.5px; }
-      .combat .hero-id { padding: 2px 8px 3px; max-width: 150px; }
-      .combat .hero-id strong { font-size: 0.74rem; }
-      .combat .hero-id small { font-size: 0.59rem; }
-      .combat .hero-power { width: 24px; height: 24px; }
+      .combat .hero-score { min-width: 22px; height: 22px; font-size: 0.64rem; right: -8px; bottom: -6px; border-width: 1.5px; }
+      .combat .hero-id { padding: 2px 9px 3px; max-width: 185px; }
+      .combat .hero-id strong { font-size: 0.78rem; }
+      .combat .hero-id small { font-size: 0.6rem; }
+      .combat .hero-power { width: 25px; height: 25px; }
       .combat .hero-power svg { width: 13px; height: 13px; }
       .combat .arena-pips i { height: 6px; }
-      .combat .battlefield { min-height: 0; padding: 3px 6px 2px; border-radius: 16px / 12px; }
-      .combat .field-emblem { width: 56px; height: 56px; font-size: 1rem; }
-      .combat .field-rune { width: 112px; height: 112px; }
-      .combat .board { width: min(42%, calc(100vh - 172px), 196px); width: min(42%, calc(100dvh - 172px), 196px); gap: 5px; padding: 5px; border-radius: 12px; }
-      .combat .cell { font-size: clamp(1.5rem, 8vh, 2.4rem); border-radius: 9px; }
-      .combat .choice-actions button { min-height: 66px; max-width: 84px; font-size: 0.7rem; gap: 3px; padding: 5px 3px; }
-      .combat .choice-actions button svg { width: 24px; height: 24px; }
-      .combat #backs { display: none; }
+      .combat .battlefield { min-height: 0; padding: 4px 10px 4px; border-radius: 16px / 12px; position: relative; }
+      .combat .field-emblem { width: 52px; height: 52px; font-size: 0.95rem; opacity: 0.55; }
+      .combat .field-rune { width: 118px; height: 118px; }
+      .combat .board { width: min(44%, calc(100vh - 156px), 216px); width: min(44%, calc(100dvh - 156px), 216px); gap: 6px; padding: 6px; border-radius: 12px; }
+      .combat .cell { font-size: clamp(1.5rem, 8.5vh, 2.5rem); border-radius: 9px; }
+      .combat .choice-actions { gap: 14px; }
+      .combat .choice-actions button { min-height: 82px; max-width: 124px; font-size: 0.82rem; gap: 5px; padding: 8px 6px; }
+      .combat .choice-actions button svg { width: 30px; height: 30px; }
+      .combat #backs { display: flex; min-height: 28px; margin: 0 auto 2px; opacity: 0.92; }
+      .combat #backs i { width: 22px; height: 30px; border-radius: 5px; }
       .combat #chosen { display: none; }
-      .combat #notice { padding: 2px 10px; font-size: 0.68rem; min-height: 0; margin-bottom: 2px; flex: 0 0 auto; }
-      .combat #cardsControls { gap: 2px; flex: 1; min-height: 0; }
-      .combat #cardsControls.handActive { flex: 0 0 auto; }
-      .combat #tabletop { flex: 1; min-height: 0; justify-content: flex-end; }
-      .combat #fan { flex: 1; min-height: 0; padding: 5px 2px 3px; }
+      .combat #notice { padding: 2px 12px; font-size: 0.72rem; min-height: 0; margin-bottom: 2px; flex: 0 0 auto; max-width: 78%; }
+      .combat #cardsControls { gap: 4px; flex: 1; min-height: 0; }
+      .combat #cardsControls.handActive { position: absolute; right: 8px; bottom: 8px; top: auto; width: auto; flex: 0 0 auto; z-index: 8; }
+      .combat #tabletop { flex: 1; min-height: 0; justify-content: space-between; padding-right: 118px; width: 100%; box-sizing: border-box; }
+      .combat #fan { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; padding: 6px 4px 2px; gap: 0; }
       .combat #fan .playing {
-        width: clamp(66px, 10.2vw, 102px);
-        height: clamp(104px, 31vh, 144px);
-        font-size: clamp(0.54rem, 1.45vw, 0.74rem);
-        transform: translateY(calc(var(--drop, 0px) * 0.08));
+        width: clamp(92px, 14.8vw, 144px);
+        height: clamp(122px, 43vh, 194px);
+        font-size: clamp(0.62rem, 1.35vw, 0.78rem);
+        padding: 4px 4px 5px;
+        border-radius: 12px;
+        transform: rotate(calc(var(--tilt, 0deg) * 0.35)) translateY(calc(var(--drop, 0px) * 0.14));
       }
-      .combat #fan .playing > .sigil { aspect-ratio: 1.25; margin-bottom: 1px; }
-      .combat #fan .playing + .playing { margin-left: clamp(-25px, -3.3vw, -13px); }
+      .combat #fan .playing > .sigil { aspect-ratio: 1.05; margin-bottom: 2px; border-radius: 8px; }
+      .combat #fan .playing + .playing { margin-left: clamp(-14px, -1.2vw, 8px); }
+      .combat #fan .playing:hover:not(:disabled) { transform: translateY(-6px) scale(1.04) rotate(0deg); z-index: 6; }
       .combat #fan .playing[aria-pressed="true"] {
-        transform: translateY(-3px) scale(1.04) rotate(0deg);
-        outline-width: 1px;
-        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.62), 0 0 14px rgba(255, 212, 82, 0.58);
+        transform: translateY(-10px) scale(1.08) rotate(0deg);
+        outline: 2px solid #ffe47a;
+        z-index: 7;
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.68), 0 0 18px rgba(255, 212, 82, 0.72);
       }
-      .combat #cardsControls .game-actions { margin-top: 1px; }
-      .combat #cardsControls .game-actions button { min-height: 34px; font-size: 0.78rem; max-width: 150px; }
+      .combat #cardsControls.handActive .game-actions { flex-direction: column; align-items: stretch; gap: 6px; margin: 0; width: 108px; }
+      .combat #cardsControls.handActive .game-actions button { min-height: 44px; max-width: none; width: 100%; font-size: 0.78rem; padding: 6px 8px; border-radius: 12px; }
+      .combat #cardsControls .game-actions { margin-top: 2px; gap: 8px; }
+      .combat #cardsControls .game-actions button { min-height: 40px; font-size: 0.82rem; max-width: 164px; }
       .combat #myCard {
         display: grid;
-        grid-template-columns: 96px minmax(0, 1fr);
+        grid-template-columns: 112px minmax(0, 1fr);
         grid-template-areas: "art name" "art stats";
         align-items: center;
-        column-gap: 9px;
-        width: min(100%, 330px);
-        max-width: 330px;
-        margin: 1px auto;
-        padding: 5px;
+        column-gap: 12px;
+        width: min(100%, 390px);
+        max-width: 390px;
+        margin: auto;
+        padding: 6px;
         text-align: left;
-        font-size: 0.74rem;
+        font-size: 0.78rem;
       }
-      .combat #myCard > .sigil { grid-area: art; width: 100%; height: 100%; min-height: 92px; max-height: 108px; aspect-ratio: auto; margin: 0; border-radius: 9px 4px 4px 9px; border-bottom: 0; border-right: 2px solid var(--metal); }
-      .combat #myCard h3 { grid-area: name; align-self: end; margin: 0; font-size: clamp(0.82rem, 2.2vw, 0.98rem); text-align: left; }
-      .combat #myCard .card-stats { grid-area: stats; align-self: start; justify-content: flex-start; gap: 3px; padding: 2px 0 0; }
-      .combat #myCard .card-stats b { font-size: 0.64rem; padding: 1px 5px; }
-      .combat #myCard .card-stats b svg { width: 12px; height: 12px; }
-      .combat #myCard .card-stats span { font-size: 0.62rem; }
+      .combat #myCard > .sigil { grid-area: art; width: 100%; height: 100%; min-height: 112px; max-height: 136px; aspect-ratio: auto; margin: 0; border-radius: 9px 4px 4px 9px; border-bottom: 0; border-right: 2px solid var(--metal); }
+      .combat #myCard h3 { grid-area: name; align-self: end; margin: 0; font-size: clamp(0.88rem, 2.2vw, 1.08rem); text-align: left; }
+      .combat #myCard .card-stats { grid-area: stats; align-self: start; justify-content: flex-start; gap: 4px; padding: 3px 0 0; }
+      .combat #myCard .card-stats b { font-size: 0.7rem; padding: 2px 6px; }
+      .combat #myCard .card-stats b svg { width: 13px; height: 13px; }
+      .combat #myCard .card-stats span { font-size: 0.66rem; }
       .combat #revealedCards {
-        grid-template-columns: repeat(2, minmax(0, 248px));
+        grid-template-columns: repeat(2, minmax(0, 310px));
         justify-content: center;
         align-items: stretch;
-        gap: 6px;
+        gap: 10px;
         width: 100%;
-        max-width: 520px;
+        max-width: 640px;
         margin: auto;
-        padding: 0 6px;
+        padding: 0 8px;
       }
       .combat #revealedCards .card-face {
         display: grid;
-        grid-template-columns: 78px minmax(0, 1fr);
+        grid-template-columns: 104px minmax(0, 1fr);
         grid-template-areas: "art name" "art stats" "art result" "art action";
         grid-template-rows: auto auto 1fr auto;
         align-items: center;
-        column-gap: 6px;
+        column-gap: 9px;
         width: 100%;
-        max-width: 248px;
-        min-height: 112px;
+        max-width: 310px;
+        min-height: 132px;
         margin: 0;
-        padding: 4px;
-        border-radius: 12px;
-        font-size: 0.68rem;
+        padding: 5px;
+        border-radius: 13px;
+        font-size: 0.72rem;
         text-align: left;
       }
       .combat #revealedCards .card-face > .sigil {
         grid-area: art;
         width: 100%;
         height: 100%;
-        min-height: 100px;
+        min-height: 120px;
         aspect-ratio: auto;
         margin: 0;
-        border-radius: 8px 4px 4px 8px;
+        border-radius: 9px 4px 4px 9px;
         border-bottom: 0;
         border-right: 2px solid var(--metal);
       }
-      .combat #revealedCards h3 { grid-area: name; margin: 1px 0; font-size: clamp(0.72rem, 1.7vw, 0.86rem); line-height: 1.1; text-align: left; }
-      .combat #revealedCards .card-stats { grid-area: stats; justify-content: flex-start; gap: 2px; padding: 1px 0; }
-      .combat #revealedCards .card-stats b { font-size: 0.58rem; padding: 1px 4px; gap: 2px; }
-      .combat #revealedCards .card-stats b svg { width: 10px; height: 10px; }
-      .combat #revealedCards .card-stats span { font-size: 0.55rem; }
-      .combat #revealedCards .card-face p { grid-area: result; align-self: stretch; margin: 1px 0; padding: 2px 4px; font-size: 0.54rem; line-height: 1.2; border-radius: 6px; }
-      .combat #revealedCards .card-face button { grid-area: action; align-self: end; min-height: 24px; margin: 1px 0 0; padding: 2px 6px; font-size: 0.62rem; }
-      .combat #tabs { padding: 2px 6px calc(2px + env(safe-area-inset-bottom)); border-radius: 14px 14px 0 0; }
-      .combat #tabs button { min-height: 34px; padding: 2px; font-size: 9px; gap: 1px; }
-      .combat #tabs svg { width: 15px; height: 15px; }
+      .combat #revealedCards h3 { grid-area: name; margin: 1px 0; font-size: clamp(0.78rem, 1.8vw, 0.96rem); line-height: 1.12; text-align: left; }
+      .combat #revealedCards .card-stats { grid-area: stats; justify-content: flex-start; gap: 3px; padding: 2px 0; }
+      .combat #revealedCards .card-stats b { font-size: 0.64rem; padding: 1px 5px; gap: 2px; }
+      .combat #revealedCards .card-stats b svg { width: 11px; height: 11px; }
+      .combat #revealedCards .card-stats span { font-size: 0.6rem; }
+      .combat #revealedCards .card-face p { grid-area: result; align-self: stretch; margin: 2px 0; padding: 3px 6px; font-size: 0.6rem; line-height: 1.24; border-radius: 7px; }
+      .combat #revealedCards .card-face button { grid-area: action; align-self: end; min-height: 28px; margin: 2px 0 0; padding: 2px 8px; font-size: 0.66rem; }
+      .combat #tabs { padding: 2px max(8px, env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); border-radius: 12px 12px 0 0; }
+      .combat #tabs button { min-height: 32px; padding: 2px; font-size: 9px; gap: 1px; }
+      .combat #tabs svg { width: 14px; height: 14px; }
       .combat #lobby { margin-top: 4px; }
+      #sharedTable { padding: 10px max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left)); }
+      #sharedTable h2 { margin: 2px 0; font-size: 1.15rem; }
+      #sharedScore, #turnHelp { margin: 2px auto; font-size: 0.78rem; }
+      #sharedFaces { gap: 12px; margin: 8px auto; max-width: 640px; }
+      #sharedFaces .card-face { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 8px; text-align: left; max-width: 308px; padding: 6px; align-items: center; }
+      #sharedFaces .card-face > .sigil { grid-row: span 4; aspect-ratio: 1; min-height: 104px; margin: 0; border-radius: 8px; }
+      #sharedFaces .card-face h3, #sharedFaces .card-face .card-stats { text-align: left; justify-content: flex-start; margin: 0; }
+      #sharedTable button { display: inline-block; width: min(46%, 240px); margin: 6px 6px 0; min-height: 42px; }
+      #viewer #fullCard { display: grid; grid-template-columns: minmax(140px, 38%) minmax(0, 1fr); gap: 10px; max-width: 640px; margin: 8px auto; text-align: left; align-items: center; }
+      #viewer #fullCard > .sigil { grid-row: span 5; height: 100%; max-height: 68vh; aspect-ratio: 1; margin: 0; border-radius: 10px; }
+      #viewer #fullCard h3, #viewer #fullCard .card-stats { text-align: left; justify-content: flex-start; margin: 2px 0; }
     }
 
     /* ===== Animations ===== */
@@ -1593,10 +1612,20 @@
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
   
     #sharedTable{position:fixed;inset:0;z-index:500;overflow:auto;background:radial-gradient(ellipse at top,#234970,#090e20 75%);padding:24px 14px;text-align:center}
+    #sharedTable[data-turn="1"]{background:radial-gradient(ellipse at top,#1c5678,#070f22 75%)}
+    #sharedTable[data-turn="2"]{background:radial-gradient(ellipse at top,#5b2566,#0d0820 75%)}
+    #sharedTable[data-turn="end"]{background:radial-gradient(ellipse at top,#3d4d21,#09101c 78%)}
     #sharedFaces{display:flex;justify-content:center;gap:8px;margin:18px auto;max-width:540px}
     #sharedFaces .card-face{flex:1;min-width:0;max-width:250px;height:auto;overflow-wrap:anywhere}
     #sharedTable button{display:block;width:min(100%,360px);margin:12px auto}
     #sharedSource{width:100%;margin:8px 0}
+    .power-tag{display:inline-block;margin-top:1px;padding:1px 5px;border-radius:99px;font-size:0.56rem;font-weight:800;letter-spacing:0.02em;text-transform:uppercase;color:#fff4c2;background:rgba(130,87,255,0.42);border:1px solid rgba(255,212,82,0.55)}
+    .rotate-btn{min-height:28px;padding:2px 8px;margin-left:6px;border-radius:99px;border:1px solid rgba(255,212,82,0.55);background:rgba(16,25,52,0.82);color:#ffe484;font-size:0.72rem;font-weight:800;line-height:1;width:auto}
+    .rotate-btn.hidden{display:none}
+    @media (prefers-reduced-motion: no-preference){
+      #throwButton:not(:disabled){box-shadow:0 0 0 0 rgba(255,212,82,0.65);animation:readyPulse 1.8s ease-in-out infinite}
+      @keyframes readyPulse{0%,100%{box-shadow:0 0 10px rgba(255,212,82,0.35)}50%{box-shadow:0 0 22px rgba(255,212,82,0.85)}}
+    }
   </style>
 </head>
 <body>
@@ -1647,7 +1676,7 @@
             </div>
             <span class="hero-power" id="rivalPower" aria-hidden="true"></span>
           </div>
-          <span class="hero-side side-end"><span class="pill" id="round">Ronda 0</span></span>
+          <span class="hero-side side-end"><span class="pill" id="round">Ronda 0</span><button type="button" id="toggleFullscreen" class="rotate-btn hidden" aria-label="Pantalla completa horizontal" title="Horizontal">⛶</button></span>
         </div>
 
         <div class="battlefield" id="battlefield">
@@ -1863,9 +1892,38 @@
     const page=Math.min(Math.ceil(catalogTotal/30),Math.floor(Number($("jump").value)));
     if(page>0) requestCollection((page-1)*30);
   });
+  let lastOrientation = "", sharedOpen = false;
+  function syncOrientation(forcePortrait){
+    const game = state?.game;
+    const wantLandscape = !forcePortrait && (sharedOpen || (page === "battle" && !!game?.started && !game?.over));
+    const target = wantLandscape ? "landscape" : "portrait";
+    if ($("toggleFullscreen")) {
+      $("toggleFullscreen").classList.toggle("hidden", !(page === "battle" && !!game?.started));
+    }
+    if (target === lastOrientation) return;
+    lastOrientation = target;
+    if (window.navigator?.userAgent?.includes("DueloraApp/1") && typeof window.prompt === "function") {
+      try { window.prompt("duelora-orientation", target); } catch (_) {}
+    }
+  }
+  $("toggleFullscreen").addEventListener("click", async () => {
+    try {
+      const root = document.documentElement;
+      if (document.fullscreenElement) {
+        await document.exitFullscreen?.();
+        screen.orientation?.unlock?.();
+      } else {
+        await root?.requestFullscreen?.();
+        await screen.orientation?.lock?.("landscape");
+      }
+    } catch (_) {
+      $("feedback").textContent = "Gira el móvil en horizontal para ver mejor las cartas.";
+    }
+  });
   function combatLayout(){
     const game=state?.game;
     $("arenaRoot").classList.toggle("combat",!!(page==="battle" && game?.started));
+    syncOrientation(false);
   }
   function view(next){
     page=Object.hasOwnProperty.call(tabs,next)?next:"battle";
@@ -1905,9 +1963,11 @@
   let pair=null,step=0,waitingPair=false,sharedWins=[0,0,0];
   function shared(){return isHost && mode==="cards" && state?.game?.practice && (!state.game.started||state.game.over);}
   function closeShared(){
-    pair=null;waitingPair=false;sharedWins=[0,0,0];
+    pair=null;waitingPair=false;sharedWins=[0,0,0];sharedOpen=false;
     $("sharedFaces").replaceChildren();
     $("sharedTable").classList.add("hidden");
+    $("sharedTable").removeAttribute?.("data-turn");
+    syncOrientation(false);
   }
   function drawPair(){
     if(!synced||!shared()){
@@ -1923,8 +1983,11 @@
   }
   function showTurn(){
     const end=step===4,who=step<2?1:2,visible=step%2===1;
+    sharedOpen=true;
     $("sharedTable").classList.remove("hidden");
+    $("sharedTable").setAttribute("data-turn",end?"end":String(who));
     $("sharedFaces").replaceChildren();
+    syncOrientation(false);
     $("sharedScore").textContent="Esta sesión · J1 "+sharedWins[0]+" – J2 "+sharedWins[1]+
       (sharedWins[2]?" · Empates "+sharedWins[2]:"")+" · Sin puntos ni premios";
     $("turnLabel").textContent=end?(pair.a===pair.b?"Empate":"Gana el jugador "+(pair.a>pair.b?1:2)):"Jugador "+who;
@@ -1964,7 +2027,7 @@
     $("startBattle").classList.toggle("hidden",!isHost||!!(live&&!game.roundComplete));
     $("sharedSourceLabel").classList.toggle("hidden",!isShared);
     $("sharedSource").classList.toggle("hidden",!isShared);
-    if(!isShared && !$("sharedTable").classList.contains("hidden")) closeShared();
+    if(!isShared && sharedOpen) closeShared();
     const ready=online.filter(p=>!needs||p.deckSelected).length;
     $("startBattle").disabled=ready<2||(needs&&!equipped)||!!game.paused;
     $("startBattle").textContent=online.length<2?"Esperando rival…":needs&&ready<2?"Mazos listos · "+ready+"/2":live?"Siguiente ronda":"Batallar";
@@ -2122,6 +2185,12 @@
       stats.textContent="A:"+card.attack+" D:"+card.defense;
       btn.setAttribute("aria-label",card.name+", ataque "+card.attack+", defensa "+card.defense+", "+card.power);
       btn.append(miniature(card),name,stats);
+      if(card.power && card.power!=="ninguno"){
+        const tag=document.createElement("small");
+        tag.className="power-tag";
+        tag.textContent=card.power;
+        btn.append(tag);
+      }
       btn.disabled=sentSlot>=0;
       btn.addEventListener("click",()=>{
         if(selectedSlot===i && sentSlot<0) showFace(i,hand,true);
@@ -3064,7 +3133,7 @@
       else if(!$("sharedTable").classList.contains("hidden")) closeShared();
     }
   });
-  window.addEventListener("pagehide", () => { intentionalClose = true; synced=false; ++generation; if (socket) socket.close(); });
+  window.addEventListener("pagehide", () => { syncOrientation(true); intentionalClose = true; synced=false; ++generation; if (socket) socket.close(); });
 })();
 </script>
 </body>

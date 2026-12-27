@@ -513,3 +513,55 @@ test("RPS keeps player choices in the round notice and deckSize updates progress
   assert.match(e.get("deckPicked").textContent,/0 \/ 20/);
   assert.equal(e.get("deckMeter").max,20);
 });
+
+test("orientation switches to landscape during combat, back to portrait outside, and cards show power badges",()=>{
+  const elements = new Map(Array.from(html.matchAll(/\bid="([^"]+)"/g), match=>[match[1],new Element()]));
+  const orientationCalls = [];
+  const document = {
+    getElementById: id => elements.get(id),
+    createElement: () => new Element(),
+    querySelectorAll(selector) {
+      if (selector === ".avatar") return elements.get("avatars").children;
+      if (selector === ".cell") return elements.get("board").children;
+      return [];
+    },
+  };
+  const window = new Element();
+  window.setInterval=fn=>window.tick=fn;
+  window.setTimeout=fn=>window.retry=fn;
+  window.navigator={userAgent:"Mozilla DueloraApp/1"};
+  window.prompt=(msg,data)=>{if(msg==="duelora-orientation") orientationCalls.push(data);};
+  vm.runInNewContext(clientSource,{
+    document,window,
+    location:{host:"192.168.1.3:8080",search:"?key=ABC234"},
+    localStorage:{getItem:()=>null,setItem:()=>{}},
+    WebSocket:FakeWebSocket,URLSearchParams,Date,Math,
+  });
+  elements.get("name").value="Ada";
+  elements.get("joinButton").dispatch("click");
+  const ws=FakeWebSocket.instances.at(-1);
+  ws.open();
+  ws.receive({type:"welcome",id:"a",host:true});
+  assert.deepEqual(orientationCalls,["portrait"]);
+  assert.equal(elements.get("toggleFullscreen").classList.contains("hidden"),true);
+  ws.receive({type:"state",players:[{id:"a",online:true,symbol:"X"},{id:"b",online:true,symbol:"O"}],
+    game:{type:"cards-deck",match:1,round:1,handMode:true,started:true,over:false,drawn:[true,true],thrown:[false,false]}});
+  assert.deepEqual(orientationCalls,["portrait","landscape"]);
+  assert.equal(elements.get("toggleFullscreen").classList.contains("hidden"),false);
+  ws.receive({type:"private_hand",match:1,round:1,played:-1,cards:[
+    {id:"WQ1",name:"Sol",attack:200,defense:50,power:"doble"},
+    {id:"WQ2",name:"Luna",attack:200,defense:50,power:"ninguno"},
+    {id:"WQ3",name:"Vela",attack:180,defense:90,power:"escudo"},
+    {id:"WQ4",name:"Brisa",attack:170,defense:80,power:"azar"},
+    {id:"WQ5",name:"Roca",attack:150,defense:120,power:"ninguno"},
+  ]});
+  assert.equal(elements.get("fan").children[0].children.at(-1).textContent,"doble");
+  assert.equal(elements.get("fan").children[1].children.length,3);
+  elements.get("toGallery").dispatch("click");
+  assert.deepEqual(orientationCalls,["portrait","landscape","portrait"]);
+  elements.get("toBattle").dispatch("click");
+  assert.deepEqual(orientationCalls,["portrait","landscape","portrait","landscape"]);
+  ws.receive({type:"state",players:[{id:"a",online:true,symbol:"X"},{id:"b",online:true,symbol:"O"}],
+    game:{type:"cards-deck",match:1,round:5,handMode:true,started:true,over:true,winner:"a",roundComplete:true}});
+  assert.deepEqual(orientationCalls,["portrait","landscape","portrait","landscape","portrait"]);
+});

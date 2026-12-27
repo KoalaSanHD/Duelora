@@ -9,6 +9,8 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -63,6 +65,7 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         packOptions = loadPackOptions();
         buildScreen();
@@ -162,10 +165,40 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
 
     private android.widget.FrameLayout frame;
     private LinearLayout gameScreen;
+    private LinearLayout playerBar;
     private android.webkit.WebView web;
     private android.webkit.ValueCallback<Uri[]> files;
     private String exportData;
     private TextView hint;
+
+    private void applyOrientation(String mode) {
+        int target = "landscape".equals(mode)
+                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT;
+        if (getRequestedOrientation() != target) {
+            setRequestedOrientation(target);
+        }
+        updatePlayerBarHeight(getResources().getConfiguration().orientation);
+    }
+
+    private void updatePlayerBarHeight(int orientation) {
+        if (playerBar == null) return;
+        boolean landscape = orientation == Configuration.ORIENTATION_LANDSCAPE;
+        android.view.ViewGroup.LayoutParams params = playerBar.getLayoutParams();
+        if (params != null) {
+            int nextHeight = dp(landscape ? 38 : 54);
+            if (params.height != nextHeight) {
+                params.height = nextHeight;
+                playerBar.setLayoutParams(params);
+            }
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        updatePlayerBarHeight(newConfig.orientation);
+    }
 
     private void leavePlayer(){
         if(web==null) return;
@@ -175,6 +208,8 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
         web.destroy();
         web=null;
         gameScreen=null;
+        playerBar=null;
+        applyOrientation("portrait");
     }
 
     private void joinInvite(String input){
@@ -201,13 +236,15 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
         gameScreen.setOrientation(LinearLayout.VERTICAL);
         gameScreen.setBackgroundColor(BG);
         LinearLayout bar=new LinearLayout(this);
+        playerBar=bar;
         bar.setBackgroundColor(0xff080d1f);
         bar.setPadding(dp(6),0,dp(6),0);
         tab(bar,"‹ Inicio",false,v->{leavePlayer();showMap();});
         bar.addView(badge(!local?"Invitado":address.length()==0?"Individual":"Anfitrión",13),
                 new LinearLayout.LayoutParams(0,-1,1));
         tab(bar,"Servidor",false,v->{leavePlayer();showPanel(true);});
-        gameScreen.addView(bar,-1,dp(54));
+        int initialBar = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 38 : 54;
+        gameScreen.addView(bar,-1,dp(initialBar));
         web=new android.webkit.WebView(this);
         web.setBackgroundColor(BG);
         android.webkit.WebSettings config=web.getSettings();
@@ -240,6 +277,19 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
                 return true;
             }
             @Override public boolean onJsPrompt(android.webkit.WebView w,String origin,String message,String data,android.webkit.JsPromptResult result){
+                String expectedOrigin = "http://" + url.getAuthority();
+                if (!expectedOrigin.equals(origin)) {
+                    result.cancel(); return true;
+                }
+                if ("duelora-orientation".equals(message)) {
+                    if ("landscape".equals(data) || "portrait".equals(data)) {
+                        runOnUiThread(() -> applyOrientation(data));
+                        result.confirm("ok");
+                    } else {
+                        result.cancel();
+                    }
+                    return true;
+                }
                 if(!"duelora-export".equals(message)||data==null||data.length()>2100000||exportData!=null){
                     result.cancel();return true;
                 }

@@ -73,4 +73,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp build/app.apk Duelora-Play.apk
-          gh release create "$GITHUB_REF_NAME" Duelora-Play.apk duelora-project.zip --title "Duelora Play ${GITHUB_REF_NAME#duelora-v}" --notes "Revisión lógica completa: modo Al azar · amistoso (en un móvil o Wi-Fi) sin premios ni puntos, ganador real por partida, recompensas al final de la partida, bloqueo de mazo/importación durante duelos, suerte visible en cartas azar y correcciones de avisos y constructor de mazos."
+          gh release create "$GITHUB_REF_NAME" Duelora-Play.apk duelora-project.zip --title "Duelora Play ${GITHUB_REF_NAME#duelora-v}" --notes "Giro automático a horizontal durante los combates y vuelta a vertical en menús/colección, botón de pantalla completa para navegadores, mesa horizontal rediseñada con abanico de cartas más grande, dock lateral de acciones, insignias de poder en mano, dorsos del rival visibles, visor y modo un móvil adaptados a horizontal y safe-area."

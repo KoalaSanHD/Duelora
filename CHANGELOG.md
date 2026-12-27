@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0
+- Added automatic **landscape** orientation during active duels and pass-and-play matches on Android (`MainActivity` + `duelora-orientation` bridge), returning to **portrait** in menus, lobby, collection, gallery, decks, packs, and on exit.
+- Added a compact fullscreen/landscape toggle (`⛶`) in the combat header for browser players with graceful fallback when unsupported (e.g. iOS Safari).
+- Redesigned the landscape combat layout: wider 5-card fan with larger artwork, right-side action dock, visible opponent card backs, larger side-by-side revealed cards, landscape-friendly pass-and-play and full-card viewer, and left/right safe-area insets.
+- Added power keyword badges inside hand cards, distinct turn-handoff backgrounds in pass-and-play, slimmer Android top bar in landscape (`38dp`), and a subtle ready-to-throw glow on the Launch button.
+
 ## 0.13.1
 - Separated **Al azar · amistoso** (pass-and-play on one phone or Wi-Fi) with zero points, coins, XP, cards, or profile stat changes; allows drawing from saved decks or the full catalog (honoring the chosen season).
 - Added hidden/visible turn sequence, in-session friendly tally, luck bonus breakdown for `azar` cards, Escape close, and offline feedback in the shared table.
