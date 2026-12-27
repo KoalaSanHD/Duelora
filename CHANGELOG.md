@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.1
+- Separated **Al azar · amistoso** (pass-and-play on one phone or Wi-Fi) with zero points, coins, XP, cards, or profile stat changes; allows drawing from saved decks or the full catalog (honoring the chosen season).
+- Added hidden/visible turn sequence, in-session friendly tally, luck bonus breakdown for `azar` cards, Escape close, and offline feedback in the shared table.
+- Fixed match-level tracking (`matchScores`, `matchWins`, and true `winnerId`) across `ttt`, `rps`, `cards-deck`, `cards-crowns`, and `cards`.
+- Awarded coins, XP, and `matches`/`wins` once per completed match (with reduced training rewards against Nova) instead of every round.
+- Locked equipped decks and profile imports during active matches, removed stale `selectedDecks` entries after profile import, and clamped negative imported `matches` before `wins`.
+- Fixed RPS round notice overwrite (now shows player and rival choices), end-of-match notices across modes, immediate `deckSize` progress updates, and deck-builder limit messages.
+
 ## 0.12.0
 - Redesigned the in-match hand as a larger poker-style fan of five cards with flat, non-glazed art.
 - Added visible ATK/DEF text on hand cards and larger opponent card backs that stay hidden until both players play.

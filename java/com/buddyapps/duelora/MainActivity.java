@@ -73,7 +73,7 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
     private Button play;
     private TextView roomInfo, islandTitle, subtitle;
     private Spinner games;
-    private final String[] labels = {"Tres en raya", "Piedra, papel o tijera", "Cartas al azar", "Duelo de mazos", "Tres coronas"};
+    private final String[] labels = {"Tres en raya", "Piedra, papel o tijera", "Al azar · amistoso", "Duelo de mazos", "Tres coronas"};
 
     private android.graphics.drawable.GradientDrawable surface(int top, int bottom, int edge) {
         return surface(top, bottom, edge, 15, 1.5f);
@@ -509,7 +509,7 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
         ArrayAdapter<String> gameAdapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item,
                 new String[]{"Tres en raya", "Piedra, papel o tijera",
-                        "Duelo aleatorio de cartas", "Duelo de mazos","Tres coronas"});
+                        "Al azar · amistoso", "Duelo de mazos","Tres coronas"});
         gameAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         gamePicker.setAdapter(gameAdapter);
         gamePicker.setSelection(3);
@@ -596,8 +596,14 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
     }
 
     private void refreshTitle() {
-        subtitle.setText(selectedGame.equals("cards-crowns")?"Gana 3 rondas · Los empates no cuentan":"1 contra 1" + (selectedGame.equals("ttt") ? "" : "   •   "+selectedRounds+" rondas"));
-        play.setText(selectedGame.startsWith("cards")?"BATALLAR":"JUGAR");
+        if (selectedGame.equals("cards-crowns")) {
+            subtitle.setText("Gana 3 rondas · Los empates no cuentan");
+        } else if (selectedGame.equals("cards")) {
+            subtitle.setText("Un móvil o Wi-Fi   •   Sin puntos ni premios");
+        } else {
+            subtitle.setText("1 contra 1" + (selectedGame.equals("ttt") ? "" : "   •   " + selectedRounds + " rondas"));
+        }
+        play.setText(selectedGame.startsWith("cards") ? "BATALLAR" : "JUGAR");
     }
 
     private void selectGame(int position) {
@@ -611,11 +617,11 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
 
         String[] games = {"ttt", "rps", "cards", "cards-deck", "cards-crowns"};
         String[] titles = {"Tres en raya", "Piedra, papel o tijera",
-                "Duelo aleatorio de cartas", "Duelo de mazos", "Tres coronas"};
+                "Al azar · amistoso", "Duelo de mazos", "Tres coronas"};
         String[] descriptions = {
                 "Dos jugadores · turnos alternos · el servidor valida cada movimiento.",
                 "Dos jugadores · elección simultánea · el servidor valida el resultado.",
-                "Roba una carta aleatoria, lánzala y activa su poder.",
+                "Dos personas en un móvil o por Wi-Fi. Sin puntos ni premios.",
                 "Equipa un mazo y lanza una de tus cinco cartas por ronda. Conservas las otras cuatro.",
                 "Elige entre cinco cartas. Consigue tres victorias antes que tu rival. Los empates no dan coronas."
         };

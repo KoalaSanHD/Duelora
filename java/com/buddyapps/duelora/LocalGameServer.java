@@ -103,6 +103,8 @@ final class LocalGameServer {
     private int round;
     private int roundsPerMatch = 5;
     private int[] crowns=new int[2];
+    private int[] matchScores = new int[2];
+    private int[] matchWins = new int[2];
     private boolean crownMode(){return "cards-crowns".equals(gameType);}
     private String activePack = "*";
     private int lastLuckFirst;
@@ -215,6 +217,8 @@ final class LocalGameServer {
                 for(int i=0;i<2;i++) hands[i].reset(battleDecks.get(i));
                 matchNumber++;
                 crowns=new int[2];
+                matchScores = new int[2];
+                matchWins = new int[2];
                 gameType = requestedType;
                 activePack = requestedPack;
                 roundsPerMatch = requestedRounds == 10 || requestedRounds == 20
@@ -402,13 +406,20 @@ final class LocalGameServer {
                     return;
                 }
                 byte[] body = readExactly(in, length);
-                try {
-                    JSONObject backup = new JSONObject(new String(body, StandardCharsets.UTF_8));
-                    collectionStore.importProfile(playerId, backup, cardsById);
-                } catch (JSONException | IllegalArgumentException invalidBackup) {
-                    writeHttp(out, 400, "Bad Request", "Profile backup is invalid: "
-                            + invalidBackup.getMessage());
-                    return;
+                synchronized (roomLock) {
+                    if (gameStarted && !gameOver && isGamePlayer(playerId)) {
+                        writeHttp(out, 409, "Conflict", "No puedes importar el perfil durante una partida.");
+                        return;
+                    }
+                    try {
+                        JSONObject backup = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                        collectionStore.importProfile(playerId, backup, cardsById);
+                        selectedDecks.remove(playerId);
+                    } catch (JSONException | IllegalArgumentException invalidBackup) {
+                        writeHttp(out, 400, "Bad Request", "Profile backup is invalid: "
+                                + invalidBackup.getMessage());
+                        return;
+                    }
                 }
                 writeHttp(out, 200, "OK", "{\"status\":\"imported\"}");
                 return;
@@ -525,6 +536,36 @@ final class LocalGameServer {
                     return;
                 }
                 if (client.id == null) {
+                    return;
+                }
+                if ("shared_draw".equals(type)) {
+                    if(!client.host || !practice() || (gameStarted && !gameOver)){
+                        client.send(error("Termina la partida y vuelve al modo local.")); return;
+                    }
+                    String source=message.optString("deckId","");
+                    String requestedPack=message.optString("pack","*");
+                    if (!"*".equals(requestedPack) && !packNames.containsKey(requestedPack)) {
+                        requestedPack = "*";
+                    }
+                    CardGameRules.Card a,b;
+                    if(source.isEmpty()){
+                        a=randomCardFromPool(requestedPack,0);
+                        b=randomCardFromPool(requestedPack,0);
+                    } else {
+                        JSONArray ids=collectionStore.deckCards(client.id,source);
+                        if(!CollectionStore.isDeckSize(ids.length())){
+                            client.send(error("Elige otro mazo guardado.")); return;
+                        }
+                        List<CardGameRules.Card> pair=resolveDeck(ids);
+                        a=pair.get(0); b=pair.get(1);
+                    }
+                    int luckA = random.nextInt(501);
+                    int luckB = random.nextInt(501);
+                    CardGameRules.Result result=CardGameRules.resolve(a,b,luckA,luckB);
+                    client.send(new JSONObject().put("type","shared_pair")
+                        .put("first",cardJson(a)).put("second",cardJson(b))
+                        .put("a",result.firstScore).put("b",result.secondScore)
+                        .put("firstLuck",luckA).put("secondLuck",luckB));
                     return;
                 }
                 if ("host_start".equals(type)) {
@@ -671,16 +712,21 @@ final class LocalGameServer {
         if (winner != 0) {
             gameOver = true;
             roundComplete = true;
-            winnerId = winner == 1 ? gamePlayers[0] : gamePlayers[1];
+            int winIdx = winner == 1 ? 0 : 1;
+            winnerId = gamePlayers[winIdx];
+            matchScores[winIdx] += 100;
+            matchWins[winIdx]++;
             players.get(winnerId).score += 100;
-            awardRound(winnerId);
-            broadcastState(playerName(winnerId) + " gana esta ronda · +100 puntos.");
+            awardMatch(winnerId);
+            broadcastState(playerName(winnerId) + " gana la partida · +100 puntos.");
         } else if (isDraw()) {
             gameOver = true;
             roundComplete = true;
+            matchScores[0] += 50;
+            matchScores[1] += 50;
             players.get(gamePlayers[0]).score += 50;
             players.get(gamePlayers[1]).score += 50;
-            awardRound(null);
+            awardMatch(null);
             broadcastState("Empate · +50 puntos para cada jugador.");
         } else {
             turnId = practice() ? ownerId : client.id.equals(gamePlayers[0]) ? gamePlayers[1] : gamePlayers[0];
@@ -704,17 +750,30 @@ final class LocalGameServer {
         int result = (rpsChoices[0] - rpsChoices[1] + 3) % 3;
         roundComplete = true;
         gameOver = round >= roundsPerMatch;
+        String notice;
         if (result == 0) {
+            matchScores[0] += 50;
+            matchScores[1] += 50;
             players.get(gamePlayers[0]).score += 50;
             players.get(gamePlayers[1]).score += 50;
-            awardRound(null);
-            broadcastState("Empate · +50 puntos para cada jugador.");
+            notice = "Empate · +50 puntos para cada jugador.";
         } else {
-            winnerId = result == 1 ? gamePlayers[0] : gamePlayers[1];
-            players.get(winnerId).score += 100;
-            awardRound(winnerId);
-            broadcastState(playerName(winnerId) + " gana · +100 puntos.");
+            int roundIdx = result == 1 ? 0 : 1;
+            matchScores[roundIdx] += 100;
+            matchWins[roundIdx]++;
+            players.get(gamePlayers[roundIdx]).score += 100;
+            notice = playerName(gamePlayers[roundIdx]) + " gana la ronda · +100 puntos.";
         }
+        if (gameOver) {
+            winnerId = matchWinnerByScore();
+            awardMatch(winnerId);
+            notice = winnerId == null
+                    ? "Empate final · " + matchScores[0] + "–" + matchScores[1] + "."
+                    : playerName(winnerId) + " gana la partida · " + matchScores[0] + "–" + matchScores[1] + ".";
+        } else {
+            winnerId = null;
+        }
+        broadcastState(notice);
     }
 
     private void sendHand(Client client,int index){
@@ -774,21 +833,64 @@ final class LocalGameServer {
         lastLuckSecond = random.nextInt(501);
         lastCardResult = CardGameRules.resolve(roundCards[0], roundCards[1],
                 lastLuckFirst, lastLuckSecond);
-        players.get(gamePlayers[0]).score += lastCardResult.firstPoints;
-        players.get(gamePlayers[1]).score += lastCardResult.secondPoints;
-        awardRound(lastCardResult.firstPoints > lastCardResult.secondPoints
-                ? gamePlayers[0] : lastCardResult.secondPoints > lastCardResult.firstPoints
-                ? gamePlayers[1] : null);
+        boolean friendly = "cards".equals(gameType);
+        if (!lastCardResult.draw) {
+            matchWins[lastCardResult.firstPoints > lastCardResult.secondPoints ? 0 : 1]++;
+        }
+        if (!friendly) {
+            if (crownMode()) {
+                if (!lastCardResult.draw) {
+                    int idx = lastCardResult.firstPoints > lastCardResult.secondPoints ? 0 : 1;
+                    matchScores[idx] += 100;
+                    players.get(gamePlayers[idx]).score += 100;
+                }
+            } else {
+                matchScores[0] += lastCardResult.firstPoints;
+                matchScores[1] += lastCardResult.secondPoints;
+                players.get(gamePlayers[0]).score += lastCardResult.firstPoints;
+                players.get(gamePlayers[1]).score += lastCardResult.secondPoints;
+            }
+        }
         roundComplete = true;
         gameOver = round >= roundsPerMatch;
-        if(crownMode()){
-            gameOver=CardGameRules.recordCrown(crowns,lastCardResult);
-            if(gameOver) winnerId=gamePlayers[crowns[0]>=3?0:1];
+        if (crownMode()) {
+            gameOver = CardGameRules.recordCrown(crowns, lastCardResult);
+            winnerId = gameOver ? gamePlayers[crowns[0] >= 3 ? 0 : 1] : null;
+        } else if (gameOver) {
+            winnerId = friendly ? matchWinnerByWins() : matchWinnerByScore();
+        } else {
+            winnerId = null;
         }
-        String resultText = lastCardResult.draw ? "Empate: +50 puntos para cada jugador."
-                : playerName(lastCardResult.firstPoints > 0 ? gamePlayers[0] : gamePlayers[1])
-                    + " gana la ronda.";
-        if(crownMode() && gameOver) resultText=playerName(winnerId)+" gana las tres coronas.";
+        if (gameOver && !friendly) {
+            awardMatch(winnerId);
+        }
+        String resultText;
+        if (friendly) {
+            if (gameOver) {
+                resultText = (winnerId == null
+                        ? "Fin del amistoso · Empate " + matchWins[0] + "–" + matchWins[1] + "."
+                        : "Fin del amistoso · " + playerName(winnerId) + " gana " + matchWins[0] + "–" + matchWins[1] + ".")
+                        + " Sin puntos ni premios.";
+            } else {
+                resultText = (lastCardResult.draw
+                        ? "Empate."
+                        : playerName(lastCardResult.firstPoints > 0 ? gamePlayers[0] : gamePlayers[1]) + " gana la ronda.")
+                        + " Sin puntos ni premios.";
+            }
+        } else if (crownMode() && gameOver) {
+            resultText = playerName(winnerId) + " gana las tres coronas.";
+        } else if (gameOver) {
+            resultText = winnerId == null
+                    ? "Empate final · " + matchScores[0] + "–" + matchScores[1] + "."
+                    : playerName(winnerId) + " gana la partida · " + matchScores[0] + "–" + matchScores[1] + ".";
+        } else if (crownMode() && lastCardResult.draw) {
+            resultText = "Empate: no se entrega corona.";
+        } else {
+            resultText = lastCardResult.draw
+                    ? "Empate: +50 puntos para cada jugador."
+                    : playerName(lastCardResult.firstPoints > 0 ? gamePlayers[0] : gamePlayers[1])
+                            + " gana la ronda.";
+        }
         broadcastState(resultText);
         broadcastReveal();
     }
@@ -810,8 +912,9 @@ final class LocalGameServer {
             reveal.put("second", cardJson(roundCards[1]));
             reveal.put("firstScore", lastCardResult.firstScore);
             reveal.put("secondScore", lastCardResult.secondScore);
-            reveal.put("firstPoints", lastCardResult.firstPoints);
-            reveal.put("secondPoints", lastCardResult.secondPoints);
+            reveal.put("friendly","cards".equals(gameType));
+            reveal.put("firstPoints", "cards".equals(gameType)?0:lastCardResult.firstPoints);
+            reveal.put("secondPoints", "cards".equals(gameType)?0:lastCardResult.secondPoints);
             reveal.put("firstLuck", lastLuckFirst);
             reveal.put("secondLuck", lastLuckSecond);
             client.send(reveal);
@@ -835,12 +938,26 @@ final class LocalGameServer {
         return deck;
     }
 
-    private void awardRound(String winnerId) {
+    private String matchWinnerByScore() {
+        if (matchScores[0] == matchScores[1]) return null;
+        return matchScores[0] > matchScores[1] ? gamePlayers[0] : gamePlayers[1];
+    }
+
+    private String matchWinnerByWins() {
+        if (matchWins[0] == matchWins[1]) return null;
+        return matchWins[0] > matchWins[1] ? gamePlayers[0] : gamePlayers[1];
+    }
+
+    private void awardMatch(String winnerId) {
+        if ("cards".equals(gameType)) return;
+        boolean training = practice();
         for (String id : gamePlayers) {
-            if(CPU.equals(id)) continue;
+            if (CPU.equals(id)) continue;
             boolean won = id.equals(winnerId);
-            int coins = winnerId == null ? 25 : won ? 50 : 15;
-            int xp = winnerId == null ? 50 : won ? 100 : 25;
+            int coins = winnerId == null ? (training ? 15 : 40)
+                    : won ? (training ? 30 : 80) : (training ? 10 : 25);
+            int xp = winnerId == null ? (training ? 30 : 75)
+                    : won ? (training ? 60 : 150) : (training ? 20 : 40);
             collectionStore.awardMatch(id, coins, xp, won);
             Player player = players.get(id);
             if (player != null && player.connection != null) {
@@ -1002,7 +1119,7 @@ final class LocalGameServer {
     }
 
     private void selectDeck(Client client, String deckId) throws JSONException {
-        if (gameStarted && !gameOver && !roundComplete) {
+        if (gameStarted && !gameOver) {
             client.send(error("No puedes cambiar el mazo durante una partida."));
             return;
         }
@@ -1370,6 +1487,8 @@ final class LocalGameServer {
             game.put("round", round);
             game.put("rounds", crownMode()?0:roundsPerMatch);
             if(crownMode()) game.put("crowns",new JSONArray(crowns));
+            if(!"cards".equals(gameType)) game.put("matchScores", new JSONArray(matchScores));
+            game.put("matchWins", new JSONArray(matchWins));
             game.put("roundComplete", roundComplete);
             game.put("handMode",handMode());
             game.put("drawn", new JSONArray(hasDrawn));

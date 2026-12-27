@@ -381,13 +381,15 @@ final class CollectionStore extends SQLiteOpenHelper {
                             cards, deck.optString("cover", ""), 4, catalog);
                 }
             }
+            int importedMatches = clamp(backup.optInt("matches"), 0, 10000000);
+            int importedWins = clamp(backup.optInt("wins"), 0, importedMatches);
             db.execSQL("UPDATE profiles SET coins=?,dust=?,xp=?,matches=?,wins=?,pity=?,daily_claim=? "
                             + "WHERE player_id=?",
                     new Object[]{clamp(backup.optInt("coins"), 0, 10000000),
                             clamp(backup.optInt("dust"), 0, 10000000),
                             clamp(backup.optInt("xp"), 0, 10000000),
-                            clamp(backup.optInt("matches"), 0, 10000000),
-                            clamp(backup.optInt("wins"), 0, backup.optInt("matches")),
+                            importedMatches,
+                            importedWins,
                             clamp(backup.optInt("pity"), 0, 9),
                             backup.optString("dailyClaim", ""), playerId});
             db.setTransactionSuccessful();

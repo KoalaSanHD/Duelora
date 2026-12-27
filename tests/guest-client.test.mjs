@@ -432,3 +432,84 @@ test("disconnection keeps the unsent card visible",()=>{
   assert.match(e.get("notice").textContent,/conexión/);
   assert.ok(!e.get("myCard").classes.has("hidden"));
 });
+
+test("shared pass-and-play random mode hides turns, tracks session tally and awards no prizes",()=>{
+  const {elements:e,window}=createClient();
+  e.get("name").value="Ada";
+  e.get("joinButton").dispatch("click");
+  const ws=FakeWebSocket.instances.at(-1);
+  ws.open();
+  ws.receive({type:"welcome",id:"a",host:true});
+  ws.receive({type:"decks",decks:[{id:"deck-1",name:"Mi mazo",cards:Array(10).fill("WQ1")}]});
+  ws.receive({type:"state",players:[{id:"a",online:true},{id:"training",online:true}],game:{practice:true,started:false}});
+  e.get("randomMode").value="cards";
+  e.get("randomMode").dispatch("change");
+  assert.equal(e.get("startBattle").disabled,false);
+  assert.match(e.get("startBattle").textContent,/dos en este móvil/i);
+  assert.equal(e.get("sharedSource").classList.contains("hidden"),false);
+  assert.equal(e.get("sharedSourceLabel").classList.contains("hidden"),false);
+
+  e.get("startBattle").dispatch("click");
+  assert.equal(ws.sent.at(-1).type,"shared_draw");
+  assert.equal(ws.sent.at(-1).deckId,"");
+  assert.equal(ws.sent.at(-1).pack,"*");
+  const c1={id:"WQ1",name:"Sol",rarity:"rara",attack:100,defense:20,power:"azar"};
+  const c2={id:"WQ2",name:"Luna",rarity:"comun",attack:150,defense:20,power:"ninguno"};
+  ws.receive({type:"shared_pair",first:c1,second:c2,a:380,b:130,firstLuck:300,secondLuck:0});
+  assert.equal(e.get("sharedTable").classList.contains("hidden"),false);
+  assert.equal(e.get("turnLabel").textContent,"Jugador 1");
+  assert.equal(e.get("sharedFaces").children.length,0);
+  e.get("turnAction").dispatch("click");
+  assert.equal(e.get("sharedFaces").children.length,1);
+  e.get("turnAction").dispatch("click");
+  assert.equal(e.get("turnLabel").textContent,"Jugador 2");
+  assert.equal(e.get("sharedFaces").children.length,0);
+  e.get("turnAction").dispatch("click");
+  assert.equal(e.get("sharedFaces").children.length,1);
+  e.get("turnAction").dispatch("click");
+  assert.equal(e.get("turnLabel").textContent,"Gana el jugador 1");
+  assert.match(e.get("turnHelp").textContent,/suerte \+300/);
+  assert.match(e.get("sharedScore").textContent,/J1 1 – J2 0.*Sin puntos ni premios/);
+  assert.equal(e.get("sharedFaces").children.length,2);
+
+  window.dispatch("keydown",{key:"Escape"});
+  assert.equal(e.get("sharedTable").classList.contains("hidden"),true);
+});
+
+test("friendly random duel reveal shows no fake points and preserves end notice",()=>{
+  const {elements:e}=createClient();
+  e.get("name").value="Ada";
+  e.get("joinButton").dispatch("click");
+  const ws=FakeWebSocket.instances.at(-1);
+  ws.open();
+  ws.receive({type:"welcome",id:"a",host:true});
+  const players=[{id:"a",name:"Ada",online:true,symbol:"X",score:0},{id:"b",name:"Kai",online:true,symbol:"O",score:0}];
+  ws.receive({type:"state",notice:"Fin del amistoso · Ada gana 3–2. Sin puntos ni premios.",players,
+    game:{type:"cards",started:true,over:true,winner:"a",round:5,rounds:5,roundComplete:true}});
+  assert.doesNotMatch(e.get("notice").textContent,/\+100 puntos/);
+  assert.match(e.get("notice").textContent,/Sin puntos ni premios/);
+  ws.receive({type:"reveal",round:5,friendly:true,
+    first:{id:"WQ1",name:"Sol",rarity:"rara",attack:100,defense:0,power:"azar"},
+    second:{id:"WQ2",name:"Luna",rarity:"comun",attack:100,defense:0,power:"ninguno"},
+    firstScore:400,secondScore:100,firstPoints:0,secondPoints:0,firstLuck:300,secondLuck:0});
+  assert.match(e.get("revealedCards").children[0].children[5].textContent,/suerte \+300.*Amistoso/);
+  assert.equal(e.get("revealedCards").children[0].classList.contains("victor"),true);
+  assert.equal(e.get("revealedCards").children[1].classList.contains("victor"),false);
+});
+
+test("RPS keeps player choices in the round notice and deckSize updates progress",()=>{
+  const {elements:e}=createClient();
+  e.get("name").value="Ada";
+  e.get("joinButton").dispatch("click");
+  const ws=FakeWebSocket.instances.at(-1);
+  ws.open();
+  ws.receive({type:"welcome",id:"a"});
+  ws.receive({type:"state",notice:"Ada gana la ronda · +100 puntos.",
+    players:[{id:"a",name:"Ada",online:true,symbol:"X",chosen:true},{id:"b",name:"Kai",online:true,symbol:"O",chosen:true}],
+    game:{type:"rps",started:true,over:false,round:1,rounds:5,roundComplete:true,choices:[0,2]}});
+  assert.match(e.get("notice").textContent,/Tú: Piedra · Rival: Tijera/);
+  e.get("deckSize").value="20";
+  e.get("deckSize").dispatch("change");
+  assert.match(e.get("deckPicked").textContent,/0 \/ 20/);
+  assert.equal(e.get("deckMeter").max,20);
+});

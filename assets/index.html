@@ -1591,6 +1591,12 @@
     input,select,.profile-stat {min-width:0;max-width:100%}
     @media(max-width:600px){input[type=text],input:not([type]),select{font-size:16px!important}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+  
+    #sharedTable{position:fixed;inset:0;z-index:500;overflow:auto;background:radial-gradient(ellipse at top,#234970,#090e20 75%);padding:24px 14px;text-align:center}
+    #sharedFaces{display:flex;justify-content:center;gap:8px;margin:18px auto;max-width:540px}
+    #sharedFaces .card-face{flex:1;min-width:0;max-width:250px;height:auto;overflow-wrap:anywhere}
+    #sharedTable button{display:block;width:min(100%,360px);margin:12px auto}
+    #sharedSource{width:100%;margin:8px 0}
   </style>
 </head>
 <body>
@@ -1702,6 +1708,13 @@
         <option value="cards-deck">Duelo de mazos</option><option value="cards">Cartas al azar</option>
         <option value="cards-crowns">Tres coronas</option>
       </select>
+    </div>
+    <label class="hidden" id="sharedSourceLabel" for="sharedSource">Origen de las cartas (sin premios)</label>
+    <select class="hidden" id="sharedSource" aria-label="Origen de las cartas"></select>
+    <div id="sharedTable" class="hidden" role="dialog" aria-modal="true" aria-labelledby="turnLabel">
+      <h2 id="turnLabel"></h2><p id="sharedScore" class="help"></p><p id="turnHelp" class="help"></p>
+      <div id="sharedFaces"></div>
+      <button id="turnAction" class="card-action"></button><button id="exitShared">Volver a la sala</button>
     </div>
     <button id="startBattle" class="card-action hidden">Batallar</button>
     <ol id="battleLog" aria-label="Últimas jugadas" aria-live="polite"></ol>
@@ -1889,11 +1902,59 @@
   function title(){
     return ({"cards-crowns":"Tres coronas","cards-deck":"Duelo de mazos",cards:"Cartas al azar",rps:"Piedra, papel o tijera",ttt:"Tres en raya"})[mode]||"Duelo";
   }
+  let pair=null,step=0,waitingPair=false,sharedWins=[0,0,0];
+  function shared(){return isHost && mode==="cards" && state?.game?.practice && (!state.game.started||state.game.over);}
+  function closeShared(){
+    pair=null;waitingPair=false;sharedWins=[0,0,0];
+    $("sharedFaces").replaceChildren();
+    $("sharedTable").classList.add("hidden");
+  }
+  function drawPair(){
+    if(!synced||!shared()){
+      $("feedback").textContent="Espera a conectar con la sala local.";
+      return;
+    }
+    if(waitingPair)return;
+    waitingPair=true;
+    send({type:"shared_draw",deckId:$("sharedSource").value||"",pack:pack||"*"});
+  }
+  function luckNote(card,luck){
+    return card?.power==="azar" && Number.isFinite(luck) ? " (suerte +"+luck+")" : "";
+  }
+  function showTurn(){
+    const end=step===4,who=step<2?1:2,visible=step%2===1;
+    $("sharedTable").classList.remove("hidden");
+    $("sharedFaces").replaceChildren();
+    $("sharedScore").textContent="Esta sesión · J1 "+sharedWins[0]+" – J2 "+sharedWins[1]+
+      (sharedWins[2]?" · Empates "+sharedWins[2]:"")+" · Sin puntos ni premios";
+    $("turnLabel").textContent=end?(pair.a===pair.b?"Empate":"Gana el jugador "+(pair.a>pair.b?1:2)):"Jugador "+who;
+    $("turnHelp").textContent=end
+      ?"Fuerza final · J1 "+pair.a+luckNote(pair.first,pair.firstLuck)+" · J2 "+pair.b+luckNote(pair.second,pair.secondLuck)+" · Sin premios"
+      :visible?"Mira tu carta y lánzala.":"Pasa el móvil al jugador "+who+". Las cartas están ocultas.";
+    if(end||visible) for(const card of end?[pair.first,pair.second]:[who===1?pair.first:pair.second]){
+      const el=document.createElement("div");renderCard(card,el);$("sharedFaces").appendChild(el);
+    }
+    $("turnAction").textContent=end?"Otra ronda":visible?"Lanzar carta":"Sacar mi carta";
+    $("sharedTable").scrollTop=0;
+    $("turnAction").focus();
+  }
+  $("turnAction").addEventListener("click",()=>{
+    if(!pair)return;
+    if(step===4)return drawPair();
+    step++;
+    if(step===4){
+      if(pair.a===pair.b) sharedWins[2]++;
+      else sharedWins[pair.a>pair.b?0:1]++;
+    }
+    showTurn();
+  });
+  $("exitShared").addEventListener("click",closeShared);
   function refreshLobby(){
     const game=state?.game||{}, live=game.started&&!game.over;
     const online=(state?.players||[]).filter(p=>p.online);
     const needs=mode==="cards-deck"&&!live;
     const active=deckRows.find(d=>d.id===equipped);
+    const isShared=shared();
     $("lobby").classList.toggle("hidden",!!live);
     $("equip").classList.toggle("hidden",!needs);
     $("equip").textContent=active?"✓ "+active.name+" · Cambiar":"Elegir mazo";
@@ -1901,11 +1962,18 @@
     $("randomMode").classList.toggle("hidden",!isHost||!mode.startsWith("cards"));
     $("randomMode").value=mode;
     $("startBattle").classList.toggle("hidden",!isHost||!!(live&&!game.roundComplete));
+    $("sharedSourceLabel").classList.toggle("hidden",!isShared);
+    $("sharedSource").classList.toggle("hidden",!isShared);
+    if(!isShared && !$("sharedTable").classList.contains("hidden")) closeShared();
     const ready=online.filter(p=>!needs||p.deckSelected).length;
     $("startBattle").disabled=ready<2||(needs&&!equipped)||!!game.paused;
     $("startBattle").textContent=online.length<2?"Esperando rival…":needs&&ready<2?"Mazos listos · "+ready+"/2":live?"Siguiente ronda":"Batallar";
     if(!live) $("gameWebTitle").textContent=title();
     if(game.practice && !live && !$("startBattle").disabled) $("startBattle").textContent="Entrenar contra Nova";
+    if(isShared){
+      $("startBattle").textContent="Jugar dos en este móvil";
+      $("startBattle").disabled=false;
+    }
   }
   $("invite").addEventListener("click",()=>$("invite").select());
   $("equip").addEventListener("click",()=>view("decks"));
@@ -1926,6 +1994,7 @@
   });
   $("startBattle").addEventListener("click",()=>{
     $("feedback").textContent="";
+    if(shared())return drawPair();
     send({type:"host_start",mode,rounds,pack});
   });
   const avatarBox = $("avatars");
@@ -2139,6 +2208,7 @@
   $("nextCollection").addEventListener("click", () => {
     if (collectionHasMore) requestCollection(collectionOffset + 30);
   });
+  $("deckSize").addEventListener("change", updateDeckPicked);
   $("saveDeck").addEventListener("click", saveCurrentDeck);
   $("autoDeck").addEventListener("click", autoBuildDeck);
   $("exportProfile").addEventListener("click", exportProfile);
@@ -2213,6 +2283,8 @@
         } catch (_) {}
         requestCollection(0);
         send({type: "list_decks"});
+      } else if(message.type==="shared_pair" && waitingPair && shared()){
+        waitingPair=false;pair=message;step=0;showTurn();
       } else if (message.type === "state") {
         synced=true;
         state = message;
@@ -2252,6 +2324,12 @@
         renderCollection();
       } else if (message.type === "decks") {
         deckRows = message.decks || [];
+        const source=$("sharedSource"), old=source.value;
+        source.replaceChildren();
+        for(const deck of [{id:"",name:"Catálogo completo · incluso sin conseguir"},...deckRows]){
+          const opt=document.createElement("option");opt.value=deck.id;opt.textContent=deck.name;source.appendChild(opt);
+        }
+        source.value=deckRows.some(d=>d.id===old)?old:"";
         equipped=message.selected || "";
         renderDecks(equipped);
         if(pending && deckRows.some(d=>d.id===pending)){
@@ -2276,7 +2354,7 @@
       } else if(message.type==="host_notice"){
         $("notice").textContent=message.message;
       } else if (message.type === "error") {
-        fast=false; pending=""; $("feedback").textContent=message.message;
+        waitingPair=false; fast=false; pending=""; $("feedback").textContent=message.message;
         $("joinError").textContent = message.message || "No se pudo entrar.";
         $("collectionError").textContent = message.message || "No se pudo completar.";
         if (!$("join").classList.contains("hidden")) {
@@ -2291,6 +2369,7 @@
     socket.addEventListener("error", () => { if(attempt===generation) $("connection").textContent = "Conexión interrumpida"; });
   }
   function reconnect(name) {
+    waitingPair=false;
     const ticket=++generation;
     synced=false;
     socket=null;
@@ -2483,14 +2562,24 @@
           cardId: card.id, favorite: !card.favorite}));
         if(page==="decks") row.addEventListener("click", event => {
           if (event.target!==row && action.contains(event.target)) return;
-          if (selectedDeckCards.length < Number($("deckSize").value)) {
-            const count = selectedDeckCards.filter(id => id === card.id).length;
-            if (count < Math.min(Number($("deckDuplicates").value), card.quantity)) {
-              selectedDeckCards.push(card.id);
-              updateDeckPicked();
-
-            }
+          const limit = Number($("deckSize").value);
+          if (selectedDeckCards.length >= limit) {
+            $("collectionError").textContent = "El mazo ya tiene " + limit + " cartas. Quita una para añadir otra.";
+            return;
           }
+          const count = selectedDeckCards.filter(id => id === card.id).length;
+          const maxCopies = Number($("deckDuplicates").value);
+          if (count >= card.quantity) {
+            $("collectionError").textContent = "No tienes más copias de " + displayName(card) + ".";
+            return;
+          }
+          if (count >= maxCopies) {
+            $("collectionError").textContent = "Límite de " + maxCopies + " copia(s) por carta en este mazo.";
+            return;
+          }
+          $("collectionError").textContent = "";
+          selectedDeckCards.push(card.id);
+          updateDeckPicked();
         });
       } else {
         const cost = craftCost(card.rarity);
@@ -2868,9 +2957,6 @@
         button.disabled = !game.started || game.over || game.paused ||
           Boolean(players.find(player => player.id === playerId)?.chosen);
       });
-      if (game.roundComplete && game.choices) {
-        $("notice").textContent += " · Tú: " + ["Piedra", "Papel", "Tijera"][game.choices[myIndex]];
-      }
     }
     const self = players.find(player => player.id === playerId);
     $("connection").textContent = game.practice ? "Individual · Nova (CPU)" : game.paused ? "Partida pausada · esperando reconexión"
@@ -2878,13 +2964,34 @@
         (self && self.symbol && type==="ttt" ? " · juegas con " + self.symbol : "") +
         (self && self.deckSelected ? " · mazo listo" : "");
     $("notice").textContent = state.notice || "Esperando al anfitrión.";
+    if (type === "rps" && myIndex >= 0 && game.roundComplete && Array.isArray(game.choices)) {
+      const names = ["Piedra", "Papel", "Tijera"];
+      const rivalIdx = 1 - myIndex;
+      const mine = names[game.choices[myIndex]];
+      const theirs = names[game.choices[rivalIdx]];
+      if (mine) $("notice").textContent += " · Tú: " + mine + (theirs ? " · Rival: " + theirs : "");
+    }
     if($("notice").textContent && $("notice").textContent!==lastBattleNotice){
       lastBattleNotice=$("notice").textContent;
       addBattleLog(lastBattleNotice);
     }
-    if(game.over && game.type==="cards-crowns") $("notice").textContent=game.winner===playerId?"¡Has ganado las tres coronas!":state.notice;
-    else if (game.over && game.winner === playerId) $("notice").textContent = "¡Has ganado! +100 puntos";
-    else if (game.over && game.winner) $("notice").textContent = "Fin de ronda · el rival suma 100 puntos";
+    if(shared()){
+      $("connection").textContent="Dos jugadores · Un móvil";
+      $("room").classList.add("hidden");
+      $("gameHelp").textContent="Elige un mazo o todo el catálogo. Pasad el móvil por turnos. Las cartas son prestadas. Sin puntos, monedas ni experiencia.";
+    }else{
+      $("room").classList.toggle("hidden",page!=="battle");
+      if((!game.started && mode==="cards")||game.type==="cards"&&game.started) $("gameHelp").textContent="Amistoso sin puntos ni premios. Cada jugador roba una carta y la lanza.";
+    }
+    if(game.over && game.type==="cards-crowns"){
+      $("notice").textContent=game.winner===playerId?"¡Has ganado las tres coronas!":state.notice;
+    } else if(game.over && game.type==="cards"){
+      $("notice").textContent=state.notice || "Fin del amistoso · Sin puntos ni premios.";
+    } else if(game.over && game.winner === playerId){
+      $("notice").textContent=game.type==="ttt"?"¡Has ganado! +100 puntos":"¡Has ganado la partida!";
+    } else if(game.over && game.winner){
+      $("notice").textContent=state.notice || "Fin de la partida.";
+    }
   }
   function renderCard(card, target) {
     target.replaceChildren();
@@ -2917,9 +3024,11 @@
   function showReveal(message) {
     $("zoomBattle").classList.add("hidden");
     if(page==="battle") $("viewer").classList.add("hidden");
-    haptic(message.firstPoints!==message.secondPoints?[40,24,70]:[24,24,24]);
-    addBattleLog(message.draw?"Empate · 50 puntos para cada jugador":
-      (message.firstPoints>message.secondPoints?"Ganaste la ronda":"La ronda fue para el rival"));
+    const draw=message.firstScore===message.secondScore;
+    const winner=message.firstScore>message.secondScore?"X":"O";
+    const victor=state?.players?.find(p=>p.symbol===winner);
+    haptic(draw?[24,24,24]:[40,24,70]);
+    addBattleLog(draw?"Empate":victor?.id===playerId?"Ganaste la ronda":"Gana "+(victor?.name||"el rival"));
     const host = $("revealedCards");
     host.replaceChildren();
     [message.first, message.second].forEach((card, index) => {
@@ -2931,10 +3040,11 @@
       result.className = "help";
       result.textContent = "Puntuación del duelo: " +
         (index === 0 ? message.firstScore : message.secondScore) +
-        " · puntos: " + (index === 0 ? message.firstPoints : message.secondPoints);
+        luckNote(card, index === 0 ? message.firstLuck : message.secondLuck) +
+        (message.friendly?" · Amistoso":" · puntos: " + (index === 0 ? message.firstPoints : message.secondPoints));
       const who=(state?.players||[]).find(p=>p.symbol===(index===0?"X":"O"));
       if(who) result.textContent=who.name+" · "+result.textContent;
-      if((index===0?message.firstPoints:message.secondPoints)===100) face.classList.add("victor");
+      if(!draw && winner===(index===0?"X":"O")) face.classList.add("victor");
       face.appendChild(result);
       const zoom=document.createElement("button");
       zoom.textContent="Ampliar";
@@ -2949,8 +3059,9 @@
     return String(text).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   }
   window.addEventListener("keydown", event=>{
-    if(event.key==="Escape" && !$("viewer").classList.contains("hidden")){
-      $("viewer").classList.add("hidden");
+    if(event.key==="Escape"){
+      if(!$("viewer").classList.contains("hidden")) $("viewer").classList.add("hidden");
+      else if(!$("sharedTable").classList.contains("hidden")) closeShared();
     }
   });
   window.addEventListener("pagehide", () => { intentionalClose = true; synced=false; ++generation; if (socket) socket.close(); });
