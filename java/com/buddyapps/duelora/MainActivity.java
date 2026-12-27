@@ -37,10 +37,14 @@ import java.util.Collections;
 import java.util.List;
 
 public class MainActivity extends Activity implements LocalGameServer.Listener {
-    private static final int BG = 0xff0a2046;
-    private static final int PANEL = Color.rgb(29, 29, 45);
-    private static final int PURPLE = 0xff1968ce;
-    private static final int CYAN = 0xffffd446;
+    private static final int BG = 0xff070b18;
+    private static final int PANEL = 0xff111932;
+    private static final int PURPLE = 0xff24407e;
+    private static final int CYAN = 0xffffd452;
+    private static final int GOLD_TEXT = 0xff3c1b03;
+    private static final int LINE = 0x3392aeff;
+    private static final int LINE_STRONG = 0x5c92aeff;
+    private static final int MUTED = 0xff9eb0d9;
     private LocalGameServer server;
     private TextView status;
     private TextView address;
@@ -72,19 +76,51 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
     private final String[] labels = {"Tres en raya", "Piedra, papel o tijera", "Cartas al azar", "Duelo de mazos", "Tres coronas"};
 
     private android.graphics.drawable.GradientDrawable surface(int top, int bottom, int edge) {
+        return surface(top, bottom, edge, 15, 1.5f);
+    }
+
+    private android.graphics.drawable.GradientDrawable surface(int top, int bottom, int edge, int radiusDp, float strokeDp) {
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top,bottom});
-        bg.setCornerRadius(dp(15));
-        bg.setStroke(dp(2),edge);
+        bg.setCornerRadius(dp(radiusDp));
+        if (strokeDp > 0) bg.setStroke(Math.max(1, (int)(strokeDp * getResources().getDisplayMetrics().density)), edge);
         return bg;
     }
 
+    private void addGap(LinearLayout parent, int heightDp) {
+        parent.addView(new View(this), new LinearLayout.LayoutParams(1, dp(heightDp)));
+    }
+
+    private View spinnerBox(Spinner spinner) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setBackground(surface(0xff0c142b, 0xff091022, LINE_STRONG, 12, 1f));
+        wrap.setPadding(dp(8), dp(2), dp(8), dp(2));
+        wrap.addView(spinner, new LinearLayout.LayoutParams(-1, dp(46)));
+        return wrap;
+    }
+
+    private Button styledButton(String label, int top, int bottom, int edge, int textColor) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextColor(textColor);
+        b.setTextSize(14);
+        b.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        b.setBackgroundTintList(null);
+        b.setBackground(surface(top, bottom, edge, 14, 1.2f));
+        b.setPadding(dp(14), dp(10), dp(14), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(8);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
     private TextView badge(String label, int size) {
-        TextView t = text(label,size,Color.WHITE,true);
+        TextView t = text(label,size,0xfff4f7ff,true);
         t.setGravity(Gravity.CENTER);
         t.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));
-        t.setShadowLayer(dp(3),0,dp(2),0xff071636);
-        t.setPadding(dp(4),dp(4),dp(4),dp(4));
+        t.setShadowLayer(dp(3),0,dp(1),0xff040814);
+        t.setPadding(dp(6),dp(4),dp(6),dp(4));
         return t;
     }
 
@@ -109,14 +145,19 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
     }
 
     private void tab(LinearLayout row, String label, boolean active, View.OnClickListener action) {
-        TextView t = badge(label,14);
+        TextView t = badge(label,13);
         if(active) {
-            t.setBackground(surface(0xffffef87,0xffffb416,0xffffde54));
-            t.setTextColor(0xff542508);
+            t.setBackground(surface(0xfffff092,0xfff09e0f,0xffffba24,12,1.2f));
+            t.setTextColor(GOLD_TEXT);
             t.setShadowLayer(0,0,0,0);
+        } else {
+            t.setBackground(surface(0xff162144,0xff0f1731,LINE,12,1f));
+            t.setTextColor(0xffe6eeff);
         }
         t.setOnClickListener(action);
-        row.addView(t,new LinearLayout.LayoutParams(0,-1,1));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,-1,1);
+        lp.setMargins(dp(4),dp(6),dp(4),dp(6));
+        row.addView(t,lp);
     }
 
     private android.widget.FrameLayout frame;
@@ -160,11 +201,13 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
         gameScreen.setOrientation(LinearLayout.VERTICAL);
         gameScreen.setBackgroundColor(BG);
         LinearLayout bar=new LinearLayout(this);
+        bar.setBackgroundColor(0xff080d1f);
+        bar.setPadding(dp(6),0,dp(6),0);
         tab(bar,"‹ Inicio",false,v->{leavePlayer();showMap();});
-        bar.addView(badge(!local?"Invitado":address.length()==0?"Individual":"Anfitrión",14),
+        bar.addView(badge(!local?"Invitado":address.length()==0?"Individual":"Anfitrión",13),
                 new LinearLayout.LayoutParams(0,-1,1));
         tab(bar,"Servidor",false,v->{leavePlayer();showPanel(true);});
-        gameScreen.addView(bar,-1,dp(52));
+        gameScreen.addView(bar,-1,dp(54));
         web=new android.webkit.WebView(this);
         web.setBackgroundColor(BG);
         android.webkit.WebSettings config=web.getSettings();
@@ -261,7 +304,7 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
                 i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());
             return i.consumeSystemWindowInsets();
         });
-        frame.setBackgroundColor(0xff0a1c39);
+        frame.setBackgroundColor(BG);
         home = new ScrollView(this);
         home.setFillViewport(true);
         frame.addView(home);
@@ -269,82 +312,108 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
         world.setOrientation(LinearLayout.VERTICAL);
         world.setGravity(Gravity.CENTER_HORIZONTAL);
         home.addView(world);
+
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(8),dp(5),dp(8),dp(5));
-        top.setBackgroundColor(0xff0b1c37);
-        TextView brand=badge(" DUELORA",16);
+        top.setPadding(dp(12),dp(8),dp(12),dp(8));
+        top.setBackgroundColor(0xff080d1f);
+        TextView brand=badge("  DUELORA",15);
+        brand.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        brand.setTextColor(0xfffff19c);
         brand.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_crown,0,0,0);
         top.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView count = badge(" "+catalogCardCount()+" ",14);
+        TextView count = badge(" "+catalogCardCount()+" ",12);
         count.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_gallery,0,0,0);
-        count.setBackground(surface(0xff08152a,0xff122747,0xff22416b));
+        count.setCompoundDrawablePadding(dp(4));
+        count.setPadding(dp(10),dp(6),dp(12),dp(6));
+        count.setBackground(surface(0xff141f42,0xff0b1228,LINE_STRONG,99,1f));
         count.setContentDescription(catalogCardCount()+" cartas en el catálogo");
         count.setOnClickListener(v->launch("gallery"));
         top.addView(count);
-        roomInfo = badge("Solo",14);
+        top.addView(new View(this),new LinearLayout.LayoutParams(dp(8),1));
+        roomInfo = badge("Solo",12);
+        roomInfo.setPadding(dp(12),dp(6),dp(12),dp(6));
+        roomInfo.setBackground(surface(0xff1d2754,0xff111936,0x667d5bff,99,1f));
+        roomInfo.setTextColor(0xffd8e4ff);
         roomInfo.setOnClickListener(v->showPanel(true));
         top.addView(roomInfo);
-        world.addView(top,-1,dp(56));
+        world.addView(top,-1,dp(58));
+        View topRule = new View(this);
+        topRule.setBackgroundColor(LINE);
+        world.addView(topRule,-1,Math.max(1,dp(1)));
 
         LinearLayout sea = new LinearLayout(this);
         sea.setOrientation(LinearLayout.VERTICAL);
         sea.setGravity(Gravity.CENTER_HORIZONTAL);
-        world.setMinimumHeight(dp(650));
-        world.addView(sea,new LinearLayout.LayoutParams(-1,dp(555),1));
+        sea.setPadding(dp(12),dp(16),dp(12),dp(10));
+        world.setMinimumHeight(dp(660));
+        world.addView(sea,new LinearLayout.LayoutParams(-1,dp(545),1));
         sea.setBackground(new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{0xff142750,0xff463196,0xff0c2349}));
-        TextView tag=badge("✦   MULTIVERSE   ✦",15);
-        tag.setTextColor(0xffffda68);
-        tag.setPadding(0,dp(22),0,dp(4));
-        sea.addView(tag);
-        islandTitle=badge("Duelo de mazos",27);
+            new int[]{0xff0e1738,0xff2b1e68,0xff070b18}));
+        TextView tag=badge("✦   MULTIVERSE   ✦",12);
+        tag.setTextColor(0xffffe27a);
+        tag.setPadding(dp(16),dp(5),dp(16),dp(5));
+        tag.setBackground(surface(0x44352668,0x44161032,0x88ffd452,99,1f));
+        sea.addView(tag,-2,-2);
+        addGap(sea,8);
+        islandTitle=badge("Duelo de mazos",29);
+        islandTitle.setTextColor(Color.WHITE);
         sea.addView(islandTitle);
-        subtitle=badge("1 contra 1   •   5 rondas",15);
+        subtitle=badge("1 contra 1   •   5 rondas",13);
+        subtitle.setTextColor(0xffb8cae8);
+        subtitle.setPadding(dp(12),dp(2),dp(12),dp(4));
         sea.addView(subtitle);
         android.widget.ImageView art=new android.widget.ImageView(this);
         try(InputStream input=getAssets().open("duel.png")){
             art.setImageBitmap(android.graphics.BitmapFactory.decodeStream(input));
         }catch(IOException ignored){}
         art.setContentDescription("Abrir mis mazos");
-        art.setPadding(dp(12),dp(10),dp(12),dp(10));
+        art.setPadding(dp(4),dp(8),dp(4),dp(10));
         art.setOnClickListener(v->launch("decks"));
-        sea.addView(art,new LinearLayout.LayoutParams(-1,dp(152),1));
+        sea.addView(art,new LinearLayout.LayoutParams(-1,dp(165),1));
         LinearLayout choices=new LinearLayout(this);
-        choices.setPadding(dp(10),0,dp(10),0);
+        choices.setPadding(dp(2),0,dp(2),0);
         modeTile(choices,3,"Mazos",R.drawable.ic_decks);
         modeTile(choices,2,"Al azar",R.drawable.ic_random);
         modeTile(choices,4,"Tres coronas",R.drawable.ic_crown);
-        sea.addView(choices,-1,dp(68));
-        TextView mode=badge("Rondas y minijuegos",14);
+        sea.addView(choices,-1,dp(72));
+        addGap(sea,10);
+        TextView mode=badge("  Rondas y minijuegos",13);
+        mode.setTextColor(0xffd8e4ff);
         mode.setCompoundDrawablesWithIntrinsicBounds(R.drawable.ic_more,0,0,0);
-        mode.setBackground(surface(0xff244482,0xff152955,0xff5684d4));
+        mode.setPadding(dp(14),dp(6),dp(16),dp(6));
+        mode.setBackground(surface(0xff192752,0xff0f1836,LINE_STRONG,99,1f));
         mode.setOnClickListener(v->showPanel(false));
-        sea.addView(new View(this),1,dp(8));
-        sea.addView(mode,dp(210),dp(44));
-        sea.addView(new View(this),1,dp(14));
+        sea.addView(mode,dp(224),dp(44));
+        addGap(sea,14);
         play=button("BATALLAR",0xffffcf22);
         play.setTypeface(Typeface.create("sans-serif-black",Typeface.NORMAL));
-        play.setTextSize(23);
-        play.setTextColor(0xff542405);
+        play.setTextSize(21);
+        play.setTextColor(GOLD_TEXT);
         play.setBackgroundTintList(null);
-        play.setBackground(surface(0xffffef88,0xffffbb07,0xffff9600));
-        play.setElevation(dp(6));
+        play.setBackground(surface(0xfffff092,0xfff0a012,0xffffba24,18,1.8f));
+        play.setElevation(dp(8));
         play.setOnClickListener(v->launch("battle"));
-        sea.addView(play,dp(226),dp(65));
-        hint=badge("Individual · Entrena contra Nova",13);
-        hint.setPadding(0,dp(10),0,dp(14));
+        sea.addView(play,dp(248),dp(62));
+        hint=badge("Individual · Entrena contra Nova",12);
+        hint.setTextColor(MUTED);
+        hint.setPadding(0,dp(10),0,dp(8));
         sea.addView(hint);
+
+        View navRule = new View(this);
+        navRule.setBackgroundColor(LINE);
+        world.addView(navRule,-1,Math.max(1,dp(1)));
         LinearLayout nav=new LinearLayout(this);
-        nav.setPadding(dp(5),dp(5),dp(5),dp(5));
+        nav.setBackgroundColor(0xff080d1f);
+        nav.setPadding(dp(6),dp(7),dp(6),dp(9));
         tile(nav,"Mis cartas",R.drawable.ic_album,v->launch("album"));
         tile(nav,"Galería",R.drawable.ic_gallery,v->launch("gallery"));
         tile(nav,"Mazos",R.drawable.ic_decks,v->launch("decks"));
         tile(nav,"Sobres",R.drawable.ic_packs,v->launch("packs"));
         tile(nav,"Servidor",R.drawable.ic_server,v->showPanel(true));
-        nav.getChildAt(4).setBackground(surface(0xff204e84,0xff0f315a,0xff295894));
-        world.addView(nav,-1,dp(74));
+        nav.getChildAt(4).setBackground(surface(0xff272059,0xff151238,0x88ffd452,14,1.2f));
+        world.addView(nav,-1,dp(76));
         frame.addView(settings);
         setContentView(frame);
         selectGame(3);
@@ -356,7 +425,7 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
         scroll.setFillViewport(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(24), dp(28), dp(24), dp(28));
+        root.setPadding(dp(14), dp(16), dp(14), dp(24));
         root.setBackgroundColor(BG);
         scroll.addView(root);
 
@@ -366,10 +435,10 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(20), dp(20), dp(20), dp(20));
-        roomPanel=card; card.setBackground(surface(0xff164688,0xff0d2854,0xff347ccc));
+        roomPanel=card; card.setBackground(surface(PANEL,BG,LINE_STRONG,22,1f));
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        cardParams.topMargin = dp(28);
+        cardParams.topMargin = dp(12);
         root.addView(card, cardParams);
 
         card.addView(text("SALA LOCAL", 12, CYAN, true));
@@ -401,7 +470,7 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
             startActivity(Intent.createChooser(inviteIntent,"Invitar a Duelora"));
         });
         card.addView(share);
-        collectionButton = button("Entrar a jugar y ver colección", CYAN);
+        collectionButton = button("Entrar en mi sala", CYAN);
         collectionButton.setEnabled(false);
         collectionButton.setOnClickListener(v -> launch("battle"));
         collectionButton.setTextColor(BG); card.addView(collectionButton);
@@ -410,6 +479,7 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
         invite.setHint("Pega el enlace de otra sala");
         invite.setSingleLine(true);
         invite.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        addGap(card,24);
         card.addView(text("UNIRME A OTRA SALA",13,CYAN,true));
         card.addView(invite);
         Button paste=button("Pegar invitación",PURPLE);
@@ -429,7 +499,7 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
         LinearLayout gameCard = new LinearLayout(this);
         gameCard.setOrientation(LinearLayout.VERTICAL);
         gameCard.setPadding(dp(20), dp(20), dp(20), dp(20));
-        gamePanel=gameCard; gameCard.setBackground(surface(0xff164688,0xff0d2854,0xff347ccc));
+        gamePanel=gameCard; gameCard.setBackground(surface(PANEL,BG,LINE_STRONG,22,1f));
         LinearLayout.LayoutParams gameParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         gameParams.topMargin = dp(16);
@@ -740,6 +810,17 @@ public class MainActivity extends Activity implements LocalGameServer.Listener {
     }
 
     private Button button(String value, int color) {
+        if(color==PURPLE || color==CYAN){
+            Button action=color==CYAN ? styledButton(value,0xffffe480,CYAN,0xffffebaa,GOLD_TEXT)
+                : styledButton(value,0xff294782,0xff192e58,LINE_STRONG,Color.WHITE);
+            action.setMinHeight(dp(48));
+            android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
+            states.addState(new int[]{-android.R.attr.state_enabled},surface(0xff8089a1,0xff75839b,LINE));
+            states.addState(new int[]{android.R.attr.state_pressed},surface(0xff7094cd,0xff5476ab,LINE_STRONG));
+            states.addState(new int[]{},action.getBackground());
+            action.setBackground(states);
+            return action;
+        }
         Button button = new Button(this);
         button.setText(value);
         button.setAllCaps(false);

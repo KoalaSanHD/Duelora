@@ -74,3 +74,6 @@ Registro visual de las últimas jugadas, vibración táctil al elegir y lanzar c
 
 ## 0.12.1 · Reconexión
 Recuperación tras restaurar la página o perder la respuesta del servidor, descarte de conexiones antiguas y bloqueo de lanzamientos sin conexión. 15 pruebas web y 16 Python correctas. Pendiente prueba física.
+
+## 0.13.0 · Interfaz
+Actualización visual nativa y web. Temporadas desplegables, reinicio de filtros y progreso de álbum y mazo. 15 pruebas web y 16 Python correctas. Pendiente validación física.
