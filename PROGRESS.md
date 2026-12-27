@@ -77,3 +77,6 @@ Recuperación tras restaurar la página o perder la respuesta del servidor, desc
 
 ## 0.13.0 · Interfaz
 Actualización visual nativa y web. Temporadas desplegables, reinicio de filtros y progreso de álbum y mazo. 15 pruebas web y 16 Python correctas. Pendiente validación física.
+
+## 0.15.0 · Rediseño visual
+Inicio nativo reorganizado alrededor de las cartas y tres modos, con acción principal, acceso al catálogo y navegación fija. La pestaña Inicio queda marcada y el servidor se abre desde el estado local de la cabecera. Web y Android comparten estilo de tinta/fieltro con acento lima; se actualizan sala, combate, cartas, colección, temporadas, sobres, mazos, visor y formularios. No se cambiaron las reglas ni el protocolo. Pruebas Node: 19/19. Vista móvil web renderizada en Chromium a 390×844. No se pudo compilar APK: el JVM local falla al inicializar (`Failed to mark memory page as executable`); no se publicó a GitHub.

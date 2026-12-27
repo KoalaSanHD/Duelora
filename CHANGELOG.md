@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+- Reworked the native home screen around a clear card-battle hero, three playable modes, a prominent play action, catalog access, and a fixed bottom navigation bar.
+- Added an explicit selected home tab; server controls remain discoverable from the local-status chip instead of duplicating navigation.
+- Unified the Android and browser UI with an ink-and-felt palette, lime action color, calmer surfaces, clearer focus states, and reduced ornamental gradients.
+- Refreshed the guest join flow, room panels, battle table, card frames, collection, seasons, packs, deck builder, dialogs, and mobile navigation without changing game rules or network behavior.
+
 ## 0.14.0
 - Added automatic **landscape** orientation during active duels and pass-and-play matches on Android (`MainActivity` + `duelora-orientation` bridge), returning to **portrait** in menus, lobby, collection, gallery, decks, packs, and on exit.
 - Added a compact fullscreen/landscape toggle (`⛶`) in the combat header for browser players with graceful fallback when unsupported (e.g. iOS Safari).
